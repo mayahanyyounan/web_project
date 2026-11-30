@@ -1,0 +1,19 @@
+$kind: http-request
+name: http://localhost:5000/api/posts/6b098055e5dc519b422e6df5/vote
+description: ""
+url: http://localhost:5000/api/posts
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"Struggling with Data Structures and Preparing for Finals\",\r
+
+    \    \"content\": \"Hey everyone! I'm currently preparing for my Data Structures final exam, and I'm having a really difficult time understanding AVL trees. I understand how a normal Binary Search Tree works, including insertion, deletion, and searching, but I get confused when the tree becomes unbalanced and needs rotations. I especially struggle with deciding whether to use LL, RR, LR, or RL rotations after inserting a new node. I've watched several YouTube tutorials and read my lecture notes, but I still find it difficult to visualize how the nodes move during these rotations. Another problem is that I sometimes understand the examples when someone solves them step by step, but when I get a new question in an exam, I don't know which rotation to apply. Our professor also mentioned that we should understand the time complexity of AVL operations and why AVL trees are more efficient than ordinary BSTs in the worst case. I have around one week left before the exam, so I'm trying to find a better way to study this topic instead of memorizing the rotations. If anyone has useful resources, practice questions, or advice on how to approach AVL tree problems, I'd really appreciate it. Thanks!\",\r
+
+    \    \"authorId\": \"6b06b8a30175545c531a4ea5\",\r
+
+    \    \"communityId\":\"6b06b9530175545c531a4eaf\"\r
+
+    }"
+order: 1000
