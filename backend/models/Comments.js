@@ -25,7 +25,16 @@ const commentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Comment",
       default: null
-    }
+    },
+    isEdited: {
+    type: Boolean,
+    default: false
+},
+
+editedAt: {
+    type: Date,
+    default: null
+},
   },
   {
     timestamps: true
