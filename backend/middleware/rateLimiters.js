@@ -10,7 +10,7 @@ rateLimit({
 const byUser = (req) => (req.user && req.user.id) ? req.user.id : ipKeyGenerator(req.ip);  
 exports.globalLimiter=make(15*60*1000,300,'Too many requests from this IP, please try again later');
 
-exports.authLimiter=make(15*60*1000,10,'Too many login attempts from this IP, please try again later',
+exports.authLimiter=make(15*60*1000,4,'Too many login attempts from this IP, please try again later',
     {skipSuccessfulRequests:true} ); //dont count successful logins
 exports.userLimiter=make(15*60*1000,200,'Too many requests from this user, please try again later',{keyGenerator:byUser});  //per user
 exports.postLimiter = make(10 * 60 * 1000, 5, 'You are posting too fast, slow down.', { keyGenerator: byUser });

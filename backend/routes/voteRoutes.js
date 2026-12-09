@@ -1,15 +1,31 @@
 const express=require('express');
+const mongoose=require('mongoose');
 const router=express.Router();
 
 const Post=require('../models/Post');
 const Vote=require('../models/Vote');
+const { voteLimiter } = require('../middleware/rateLimiters');
 
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// (added) makes sure the user is logged in
+const requireAuth = (req, res, next) => {
+    if (!req.user || !req.user.id) {
+        return res.status(401).json({ message: 'Unauthorized' });
+    }
+    next();
+};
 //UPVOTE OR DOWNVOTE A POST  ,CHANGE VOTE
-router.put('/:postId/vote', async (req, res) => {
+router.put('/:postId/vote', requireAuth, voteLimiter, async (req, res) => {
     try {
         const postId = req.params.postId;
-        const { userId, voteType } = req.body;
+         const userId=req.user.id;
+        const {voteType}= req.body;
         let scoreChange = 0;
+        
+        if (!isValidId(postId)) { 
+            return res.status(400).json({ message: 'Invalid post ID' });
+        }
 
         //Validate voteType
         if(voteType !==1 && voteType !== -1){
@@ -43,19 +59,24 @@ router.put('/:postId/vote', async (req, res) => {
                 }
 
 
-        return res.status(200).json({message: 'Vote submited successfully'});
+        return res.status(200).json({message: 'Vote submitted successfully'});
           
 
             }catch (error) {
-        return res.status(500).json({ message: error.message });
+             console.error('Vote error:', error);
+             return res.status(500).json({ message: error.message });
     }
 });
 
 //Delete Vote
-router.delete('/:postId/vote', async(req,res)=>{
+router.delete('/:postId/vote', requireAuth, async(req,res)=>{
     try{
         const postId=req.params.postId;
-        const {userId}=req.body;
+        const userId=req.user.id;
+        
+        if (!isValidId(postId)) { 
+            return res.status(400).json({ message: 'Invalid post ID' });
+        }
 
         //1]find post using id
         const post=await Post.findById(postId);
@@ -77,7 +98,8 @@ router.delete('/:postId/vote', async(req,res)=>{
         return res.status(200).json({message:'Vote deleted successfully'});
 
     }catch(error){
-        res.status(500).json({message:error.message});
+        console.error('Delete vote error:', error);
+       return res.status(500).json({message:error.message});
     }
 
 })
