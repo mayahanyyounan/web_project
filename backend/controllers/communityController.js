@@ -1,8 +1,9 @@
 const Community = require('../models/Community');
 const Membership = require('../models/Membership');
 const Post = require('../models/Post');
-//const Comment = require('../models/Comment');
-
+const Comment = require('../models/Comments');
+const Vote = require('../models/Vote');
+const mongoose = require('mongoose');
 // POST /api/communities
 exports.createCommunity = async (req, res) => {
   try {
@@ -26,18 +27,26 @@ exports.createCommunity = async (req, res) => {
   }
 };
 
-// GET /api/communities/:name  gets one community
+// GET /api/communities/:name  gets one community (the param can be a name or an id)
 exports.getCommunity = async (req, res) => {
   try {
-    const community = await Community.findOne({ name: req.params.name }).collation({ locale: 'en', strength: 2 });
+    const value = req.params.name;
 
-    if (!community) {return res.status(404).json({ message: 'Community not found' }); }
+    // A real id is exactly 24 hex characters. Names are max 21, so they can never match this.
+    const isId = /^[0-9a-fA-F]{24}$/.test(value);
 
-    const isMember = !!(await Membership.exists({userId: req.user.id,communityId: community._id}));
+    const community = isId
+      ? await Community.findById(value)
+      : await Community.findOne({ name: value }).collation({ locale: 'en', strength: 2 });
+
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    const isMember = !!(await Membership.exists({ userId: req.user.id, communityId: community._id }));
 
     res.json({ ...community.toObject(), isMember });
-  } 
-  catch (err) {
+  } catch (err) {
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -177,30 +186,53 @@ exports.removePost = async (req, res) => {
 };
 
 // DELETE /api/communities/:id/comments/:commentId  (moderator only)
-// exports.removeComment = async (req, res) => {
-//   try {
-//     const comment = await Comment.findById(req.params.commentId);
-//     if (!comment) {return res.status(404).json({ message: 'Comment not found' });}
+exports.removeComment = async (req, res) => {
+  try {
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment) {return res.status(404).json({ message: 'Comment not found' });}
 
-//     // A comment has no communityId, so check through its post
-//     const post = await Post.findOne({ _id: comment.postId, communityId: req.params.id });
-//     if (!post) {return res.status(404).json({ message: 'Comment not found in this community' });}
+    // A comment has no communityId, so check through its post
+    const post = await Post.findOne({ _id: comment.postId, communityId: req.params.id });
+    if (!post) {return res.status(404).json({ message: 'Comment not found in this community' });}
 
-//     // Collect the comment and all its replies (replies of replies)
-//     let ids = [comment._id];
-//     let frontier = [comment._id];
-//     while (frontier.length) {
-//       const children = await Comment.find({ parentCommentId: { $in: frontier } }).select('_id');
-//       frontier = children.map((c) => c._id);
-//       ids = ids.concat(frontier);
-//     }
+    // Collect the comment and all its replies (replies of replies)
+    let ids = [comment._id];
+    let frontier = [comment._id];
+    while (frontier.length) {
+      const children = await Comment.find({ parentCommentId: { $in: frontier } }).select('_id');
+      frontier = children.map((c) => c._id);
+      ids = ids.concat(frontier);
+    }
 
-//     const result = await Comment.deleteMany({ _id: { $in: ids } });
-//     await Post.findByIdAndUpdate(post._id, { $inc: { commentCount: -result.deletedCount } });
+    const result = await Comment.deleteMany({ _id: { $in: ids } });
+    await Post.findByIdAndUpdate(post._id, { $inc: { commentCount: -result.deletedCount } });
 
-//     res.json({ message: 'Comment removed', removed: result.deletedCount });
-//   } 
-//   catch (err) {
-//     res.status(500).json({ message: 'Server error' });
-//   }
-// };
+    res.json({ message: 'Comment removed', removed: result.deletedCount });
+  } 
+  catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+// DELETE /api/communities/:id  (moderator only)
+exports.deleteCommunity = async (req, res) => {
+  try {
+    const communityId = req.community._id; // isModerator already loaded it and checked the moderator
+
+    // 1. find every post of this community
+    const posts = await Post.find({ communityId }).select('_id');
+    const postIds = posts.map((p) => p._id);
+
+    // 2. delete what depends on those posts, then the posts
+    await Comment.deleteMany({ postId: { $in: postIds } });
+    await Vote.deleteMany({ postId: { $in: postIds } });
+    await Post.deleteMany({ communityId });
+
+    // 3. delete the memberships, then the community itself
+    await Membership.deleteMany({ communityId });
+    await Community.findByIdAndDelete(communityId);
+
+    res.json({ message: 'Community deleted' });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};

@@ -30,11 +30,16 @@ export const editComment = (postId, commentId, content) =>
 export const deleteComment = (postId, commentId) =>
   client.delete(`/posts/${postId}/comments/${commentId}`);
 
-//---------- communities (paths are a guess: check communityRoutes.js) ----------
-export const getCommunities = () => client.get('/communities');
-export const createCommunity = (data) => client.post('/communities', data);
-export const joinCommunity = (id) => client.post(`/communities/${id}/join`);
-export const leaveCommunity = (id) => client.post(`/communities/${id}/leave`);
-
+ // ---------- communities ----------
+export const getCommunities = (q = '') =>client.get('/communities', { params: q ? { q } : {} });
+export const getCommunity = (nameOrId) =>client.get(`/communities/${encodeURIComponent(nameOrId)}`);
+export const getMyCommunities = () =>client.get('/communities/mine');
+export const createCommunity = (data) =>client.post('/communities', data);
+export const joinCommunity = (id) =>client.post(`/communities/${id}/join`);
+export const leaveCommunity = (id) =>client.delete(`/communities/${id}/join`);
+export const updateCommunity = (id, data) =>client.patch(`/communities/${id}`, data);
+export const removeCommunityPost = (communityId, postId) =>client.delete(`/communities/${communityId}/posts/${postId}`);
+export const removeCommunityComment = (communityId, commentId) =>client.delete(`/communities/${communityId}/comments/${commentId}`);
+export const deleteCommunity = (id) => client.delete(`/communities/${id}`);
 //---------- AI ----------
 export const generateSummary = (postId) => client.post(`/ai/generate/${postId}`);

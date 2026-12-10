@@ -29,6 +29,7 @@ h2, h3 { margin: 0 0 8px; }
 .small { font-size: 13px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .error { color: var(--danger); background: #fdecea; padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; }
+.link { color: var(--accent); text-decoration: underline; }
 
 /* navbar */
 .navbar { background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
@@ -43,6 +44,7 @@ h2, h3 { margin: 0 0 8px; }
 .btn {
   display: inline-block; background: var(--accent); color: #fff; border: 1px solid var(--accent);
   padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
+  white-space: nowrap;
 }
 .btn:hover:not(:disabled) { background: var(--accent-dark); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -106,12 +108,29 @@ form .btn { align-self: flex-start; margin-top: 6px; }
 .replies.flat { margin-left: 0; }
 
 /* communities */
-.community-card { display: block; }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.page-head h2 { margin: 0; }
+.search { margin-bottom: 12px; }
+
+.community-card { display: flex; gap: 12px; align-items: center; }
 .community-card:hover { border-color: var(--accent); }
-.community-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.community-info { flex: 1; min-width: 0; }
+.community-info p { margin: 4px 0 0; }
+
+.community-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.community-header .community-info { min-width: 180px; }
+.community-header h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 0; }
+.community-desc { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; }
+.header-actions { margin-top: 0; }
+
+.avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.avatar-letter { background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.badge { background: #fff0ea; color: var(--accent-dark); border: 1px solid #ffd0bf; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 8px; }
+.mod-bar { display: flex; justify-content: flex-end; margin: -6px 0 12px; }
 
 @media (max-width: 560px) {
   .navbar-inner { flex-wrap: wrap; }
+  .header-actions { flex-basis: 100%; }
 }
 
 /* confirm modal */

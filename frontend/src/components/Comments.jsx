@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getComments, createComment, editComment, deleteComment } from '../api/endpoints';
+import { getComments, createComment, editComment, deleteComment, removeCommunityComment } from '../api/endpoints';
 import { errMsg } from '../api/client';
 import { timeAgo, idOf, nameOf } from '../utils';
 import ConfirmModal from './ConfirmModal';
@@ -51,7 +51,7 @@ function CommentForm({ onSubmit, onCancel, placeholder, initial = '', submitLabe
   );
 }
 
-function CommentItem({ comment, postId, depth, reload }) {
+function CommentItem({ comment, postId, depth, reload, communityId, isModerator }) {
   const { user } = useAuth();
   const [replying, setReplying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -63,6 +63,10 @@ function CommentItem({ comment, postId, depth, reload }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  //moderator removes other people's comments (authors use their own Delete)
+  const [confirmModRemove, setConfirmModRemove] = useState(false);
+  const canModRemove = isModerator && !mine;
+
   async function handleDelete() {
     try {
       await deleteComment(postId, comment._id);
@@ -70,6 +74,17 @@ function CommentItem({ comment, postId, depth, reload }) {
       reload();
     } catch (err) {
       setConfirmDelete(false);
+      setDeleteError(errMsg(err));
+    }
+  }
+
+  async function handleModRemove() {
+    try {
+      await removeCommunityComment(communityId, comment._id);
+      setConfirmModRemove(false);
+      reload(); //reload, because the backend also deletes the replies
+    } catch (err) {
+      setConfirmModRemove(false);
       setDeleteError(errMsg(err));
     }
   }
@@ -101,6 +116,7 @@ function CommentItem({ comment, postId, depth, reload }) {
           {user && <button onClick={() => setReplying(!replying)}>Reply</button>}
           {mine && <button onClick={() => setEditing(true)}>Edit</button>}
           {mine && <button onClick={() => setConfirmDelete(true)}>Delete</button>}
+          {canModRemove && <button onClick={() => setConfirmModRemove(true)}>Remove (mod)</button>}
         </div>
       )}
 
@@ -111,6 +127,15 @@ function CommentItem({ comment, postId, depth, reload }) {
           message="All replies to it will be deleted too."
           onConfirm={handleDelete}
           onCancel={() => setConfirmDelete(false)}
+        />
+      )}
+      {confirmModRemove && (
+        <ConfirmModal
+          title="Remove this comment?"
+          message="All replies to it will be removed too."
+          confirmLabel="Remove"
+          onConfirm={handleModRemove}
+          onCancel={() => setConfirmModRemove(false)}
         />
       )}
 
@@ -130,7 +155,15 @@ function CommentItem({ comment, postId, depth, reload }) {
       {comment.replies.length > 0 && (
         <div className={`replies ${depth >= 5 ? 'flat' : ''}`}>
           {comment.replies.map((r) => (
-            <CommentItem key={r._id} comment={r} postId={postId} depth={depth + 1} reload={reload} />
+            <CommentItem
+              key={r._id}
+              comment={r}
+              postId={postId}
+              depth={depth + 1}
+              reload={reload}
+              communityId={communityId}
+              isModerator={isModerator}
+            />
           ))}
         </div>
       )}
@@ -138,7 +171,7 @@ function CommentItem({ comment, postId, depth, reload }) {
   );
 }
 
-export default function Comments({ postId, onCountChange }) {
+export default function Comments({ postId, onCountChange, communityId, isModerator }) {
   const { user } = useAuth();
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -185,7 +218,15 @@ export default function Comments({ postId, onCountChange }) {
       {!loading && !error && tree.length === 0 && <p className="muted">No comments yet.</p>}
 
       {tree.map((c) => (
-        <CommentItem key={c._id} comment={c} postId={postId} depth={0} reload={load} />
+        <CommentItem
+          key={c._id}
+          comment={c}
+          postId={postId}
+          depth={0}
+          reload={load}
+          communityId={communityId}
+          isModerator={isModerator}
+        />
       ))}
     </section>
   );

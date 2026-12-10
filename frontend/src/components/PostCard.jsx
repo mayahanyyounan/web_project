@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom';
 import VoteButtons from './VoteButtons';
 import { timeAgo, idOf, nameOf } from '../utils';
+import { useCommunity } from '../communityCache';
 
 export default function PostCard({ post, communityName }) {
   const author = nameOf(post.authorId);
   const communityId = idOf(post.communityId);
+  //if the parent did not pass the name, look it up (cached, so each community is fetched once)
+  const fetched = useCommunity(communityName ? null : communityId);
+  const cname = communityName || fetched?.name;
 
   return (
     <article className="card post-card">
@@ -12,8 +16,8 @@ export default function PostCard({ post, communityName }) {
       <div className="post-body">
         <div className="meta">
           {communityId && (
-            <Link to={`/community/${communityId}`} className="community-link">
-              c/{communityName || 'community'}
+            <Link to={`/community/${cname || communityId}`} className="community-link">
+              c/{cname || 'community'}
             </Link>
           )}
           {author && <span> · u/{author}</span>}

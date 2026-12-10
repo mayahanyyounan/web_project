@@ -9,6 +9,7 @@ import CreatePost from './pages/CreatePost';
 import Communities from './pages/Communities';
 import Community from './pages/Community';
 import NotFound from './pages/NotFound';
+import EditCommunity from './pages/EditCommunity';
 
 //redirects to login if there is no logged-in user
 function Protected({ children }) {
@@ -27,8 +28,9 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/posts/:id" element={<PostDetail />} />
           <Route path="/create" element={<Protected><CreatePost /></Protected>} />
-          <Route path="/communities" element={<Communities />} />
-          <Route path="/community/:id" element={<Community />} />
+          <Route path="/communities" element={<Protected><Communities /></Protected>} />
+          <Route path="/community/:name" element={<Protected><Community /></Protected>} />
+          <Route path="/community/:name/edit" element={<Protected><EditCommunity /></Protected>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

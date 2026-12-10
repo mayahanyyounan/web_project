@@ -4,7 +4,7 @@ import VoteButtons from '../components/VoteButtons';
 import Comments from '../components/Comments';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
-import { getPost, editPost, deletePost, generateSummary, getCommunities } from '../api/endpoints';
+import { getPost, editPost, deletePost, generateSummary, getCommunity, removeCommunityPost } from '../api/endpoints';
 import { errMsg } from '../api/client';
 import { timeAgo, idOf, nameOf } from '../utils';
 
@@ -14,7 +14,7 @@ export default function PostDetail() {
   const navigate = useNavigate();
 
   const [post, setPost] = useState(null);
-  const [communityName, setCommunityName] = useState('');
+  const [community, setCommunity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -24,6 +24,7 @@ export default function PostDetail() {
   const [editError, setEditError] = useState('');
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
   //the summary is only fetched and shown when the user asks for it
@@ -36,16 +37,15 @@ export default function PostDetail() {
     setLoading(true);
     setSummary('');
     setShowSummary(false);
+    setCommunity(null);
     getPost(id)
       .then(async (res) => {
         setPost(res.data);
         try {
-          const cs = await getCommunities();
-          const list = Array.isArray(cs.data) ? cs.data : cs.data.communities || [];
-          const c = list.find((x) => x._id === idOf(res.data.communityId));
-          if (c) setCommunityName(c.name);
+          const c = await getCommunity(idOf(res.data.communityId));
+          setCommunity(c.data);
         } catch {
-          /* community name is optional */
+          /* community info is optional */
         }
       })
       .catch((err) => setError(errMsg(err)))
@@ -58,6 +58,18 @@ export default function PostDetail() {
 
   const mine = user && idOf(post.authorId) === user.id;
   const author = nameOf(post.authorId);
+  //the moderator can remove other people's posts (authors use the normal Delete)
+  const isModerator = !!(user && community && String(community.moderatorId) === String(user.id));
+
+  async function handleModRemove() {
+    try {
+      await removeCommunityPost(community._id, post._id);
+      navigate(`/community/${community.name}`);
+    } catch (err) {
+      setConfirmRemove(false);
+      setDeleteError(errMsg(err));
+    }
+  }
 
   function startEdit() {
     setTitle(post.title);
@@ -111,9 +123,9 @@ export default function PostDetail() {
         <VoteButtons post={post} />
         <div className="post-body">
           <div className="meta">
-            {idOf(post.communityId) && (
-              <Link to={`/community/${idOf(post.communityId)}`} className="community-link">
-                c/{communityName || 'community'}
+            {community && (
+              <Link to={`/community/${community.name}`} className="community-link">
+                c/{community.name}
               </Link>
             )}
             {author && <span> · u/{author}</span>}
@@ -147,6 +159,9 @@ export default function PostDetail() {
               )}
               {mine && <button className="btn btn-ghost btn-small" onClick={startEdit}>Edit</button>}
               {mine && <button className="btn btn-danger btn-small" onClick={() => setConfirmDelete(true)}>Delete</button>}
+              {isModerator && !mine && (
+                <button className="btn btn-danger btn-small" onClick={() => setConfirmRemove(true)}>Remove (moderator)</button>
+              )}
             </div>
           )}
 
@@ -161,7 +176,7 @@ export default function PostDetail() {
         </div>
       </article>
 
-      <Comments postId={post._id} />
+      <Comments postId={post._id} communityId={community?._id} isModerator={isModerator} />
 
       {confirmDelete && (
         <ConfirmModal
@@ -169,6 +184,16 @@ export default function PostDetail() {
           message="Its comments and votes will be deleted too. This can't be undone."
           onConfirm={handleDelete}
           onCancel={() => setConfirmDelete(false)}
+        />
+      )}
+
+      {confirmRemove && (
+        <ConfirmModal
+          title="Remove this post?"
+          message={`It will be removed from c/${community?.name}. This can't be undone.`}
+          confirmLabel="Remove"
+          onConfirm={handleModRemove}
+          onCancel={() => setConfirmRemove(false)}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createPost, getCommunities } from '../api/endpoints';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { createPost, getMyCommunities } from '../api/endpoints';
 import { errMsg } from '../api/client';
 
 export default function CreatePost() {
@@ -12,11 +12,13 @@ export default function CreatePost() {
   const [content, setContent] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    getCommunities()
-      .then((res) => setCommunities(Array.isArray(res.data) ? res.data : res.data.communities || []))
-      .catch((err) => setError(errMsg(err)));
+    getMyCommunities()
+      .then((res) => setCommunities(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => setError(errMsg(err)))
+      .finally(() => setLoaded(true));
   }, []);
 
   async function handleSubmit(e) {
@@ -38,6 +40,11 @@ export default function CreatePost() {
     <div className="card form-card">
       <h2>Create a post</h2>
       <form onSubmit={handleSubmit}>
+        {loaded && communities.length === 0 && (
+          <div className="muted small">
+            You haven't joined any community yet. <Link to="/communities" className="link">Find or create one</Link>.
+          </div>
+        )}
         <label>Community</label>
         <select value={communityId} onChange={(e) => setCommunityId(e.target.value)} required>
           <option value="">Choose a community</option>
